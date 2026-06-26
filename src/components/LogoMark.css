@@ -1,0 +1,66 @@
+.logo {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+}
+.logo__mark {
+  /* default: white mark for dark backgrounds */
+  --c-base: #e8f1ec;
+  --c-band: #ffffff;
+  --c-glow: rgba(255, 255, 255, 0.22);
+
+  width: 56px;
+  height: 56px;
+  -webkit-mask: var(--logo) center / contain no-repeat;
+  mask: var(--logo) center / contain no-repeat;
+  /* base colour with a brighter band that sweeps across (the sheen) */
+  background: linear-gradient(
+    115deg,
+    var(--c-base) 0%,
+    var(--c-base) 40%,
+    var(--c-band) 50%,
+    var(--c-base) 60%,
+    var(--c-base) 100%
+  );
+  background-size: 250% 250%;
+  background-position: 120% 50%;
+  filter: drop-shadow(0 2px 8px var(--c-glow));
+  animation: logo-sheen 6.5s var(--e-quart, ease-in-out) infinite,
+    logo-bob 6s ease-in-out infinite alternate;
+  transition: transform 0.5s var(--e-quart);
+}
+/* dark mark for light backgrounds */
+.logo--ink .logo__mark {
+  --c-base: #333333;
+  --c-band: #5a635c;
+  --c-glow: rgba(0, 0, 0, 0.15);
+}
+.logo:hover .logo__mark {
+  transform: scale(1.06) rotate(-4deg);
+}
+
+@keyframes logo-sheen {
+  0% {
+    background-position: 120% 50%;
+  }
+  55%,
+  100% {
+    background-position: -20% 50%;
+  }
+}
+@keyframes logo-bob {
+  from {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  to {
+    transform: translateY(-3px) rotate(2deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo__mark {
+    animation: none;
+    background-position: 50% 50%;
+  }
+}

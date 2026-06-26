@@ -1,0 +1,68 @@
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  color: var(--ink-2);
+  transition: color 0.3s var(--e-quart);
+}
+.sound-toggle.tone-chalk {
+  color: var(--chalk-2);
+}
+.sound-toggle:hover {
+  color: var(--ink);
+}
+.sound-toggle.tone-chalk:hover {
+  color: var(--chalk);
+}
+
+.sound-toggle__bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+.sound-toggle__bars i {
+  width: 2px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 1px;
+  transform-origin: bottom;
+}
+.sound-toggle.is-on .sound-toggle__bars i {
+  animation: eq 900ms var(--e-quart) infinite alternate;
+  animation-delay: var(--d);
+}
+.sound-toggle.is-on .sound-toggle__bars i:nth-child(1) {
+  height: 13px;
+}
+.sound-toggle.is-on .sound-toggle__bars i:nth-child(2) {
+  height: 7px;
+}
+.sound-toggle.is-on .sound-toggle__bars i:nth-child(3) {
+  height: 14px;
+}
+.sound-toggle.is-on .sound-toggle__bars i:nth-child(4) {
+  height: 9px;
+}
+
+.sound-toggle__label {
+  font-size: var(--step--1);
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+}
+
+@keyframes eq {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sound-toggle.is-on .sound-toggle__bars i {
+    animation: none;
+  }
+}

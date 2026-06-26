@@ -1,0 +1,32 @@
+.notfound {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+}
+.notfound__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: flex-start;
+  text-align: left;
+  padding-block: clamp(120px, 20vh, 220px);
+}
+.notfound__title {
+  font-size: var(--step-4);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  text-transform: lowercase;
+}
+.notfound__copy {
+  font-size: var(--step-1);
+  color: var(--ink-2);
+}
+.notfound__link {
+  margin-top: 12px;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  text-transform: lowercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}

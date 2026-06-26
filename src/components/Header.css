@@ -1,0 +1,15 @@
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: var(--z-header);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(12px, 1.6vw, 22px) clamp(14px, 2vw, 28px);
+  pointer-events: none;
+}
+.header > * {
+  pointer-events: auto;
+}

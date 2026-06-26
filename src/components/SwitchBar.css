@@ -1,0 +1,96 @@
+.switchbar {
+  position: fixed;
+  left: 50%;
+  /* Lifted to clear the centered Menu capsule (~86px tall) stacked below it. */
+  bottom: 104px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 40;
+}
+
+.switchbar__arrow {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(118, 116, 104, 0.9);
+  color: #fff;
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 26px -10px rgba(60, 60, 40, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.25s var(--e-quart, ease);
+}
+.switchbar__arrow:hover {
+  transform: scale(1.1);
+}
+
+.switchbar__pill {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: rgba(118, 116, 104, 0.9);
+  color: #fff;
+  border-radius: 46px;
+  padding: 8px 26px 8px 8px;
+  text-decoration: none;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 26px -10px rgba(60, 60, 40, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.switchbar__pill img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.switchbar__meta {
+  display: flex;
+  flex-direction: column;
+}
+.switchbar__cap {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.75;
+  font-family: var(--font-mono, monospace);
+}
+.switchbar__cat {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.switchbar__tip {
+  position: absolute;
+  top: -42px;
+  background: #26241e;
+  color: #fff;
+  font-size: 12px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.switchbar__tip--right { right: -6px; }
+.switchbar__tip--left { left: -6px; }
+.switchbar__tip-cap {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  font-family: var(--font-mono, monospace);
+}
+
+@media (max-width: 760px) {
+  .switchbar { bottom: 18px; gap: 8px; }
+  .switchbar__arrow { width: 48px; height: 48px; }
+}

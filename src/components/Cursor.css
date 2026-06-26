@@ -1,0 +1,28 @@
+.cursor-wrap {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-cursor);
+  pointer-events: none;
+  transition: opacity 0.3s var(--e-quart);
+}
+
+/* a single small circle that follows the pointer */
+.cursor {
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px; /* center on the point */
+  border-radius: 50%;
+  background: oklch(0.98 0 0);
+  box-shadow: 0 0 0 1px oklch(0 0 0 / 0.18);
+  transition: transform 0.25s var(--e-quart), background 0.25s var(--e-quart),
+    box-shadow 0.25s var(--e-quart);
+}
+
+/* grow into a soft ring over links and buttons */
+.cursor.is-active {
+  transform: scale(2.4);
+  background: oklch(0.98 0 0 / 0.18);
+  box-shadow: 0 0 0 1px oklch(0.98 0 0 / 0.7);
+}

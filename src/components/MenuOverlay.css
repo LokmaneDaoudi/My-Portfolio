@@ -1,0 +1,117 @@
+.menu__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-menu);
+  background: oklch(0.1 0.01 60 / 0.28);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  border: none;
+  cursor: pointer;
+}
+
+.menu-dock {
+  position: fixed;
+  z-index: calc(var(--z-menu) + 1);
+  left: 0;
+  right: 0;
+  bottom: clamp(14px, 2vw, 28px);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.menu {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px -20px oklch(0 0 0 / 0.5);
+  /* Light page → dark menu (default). */
+  background: var(--ink);
+  color: var(--paper);
+}
+/* Dark page (home/contact) → light menu. */
+.menu.is-ondark {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 24px 60px -20px oklch(0 0 0 / 0.35);
+}
+
+/* Expanding panel sits above the pill and grows upward. */
+.menu__panel {
+  overflow: hidden;
+}
+.menu__panel ul {
+  list-style: none;
+  margin: 0;
+  padding: clamp(22px, 3vw, 32px) 22px clamp(14px, 2vw, 20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 1.4vw, 16px);
+}
+.menu__panel li {
+  overflow: hidden;
+}
+.menu__link {
+  display: block;
+  font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: inherit;
+  opacity: 0.78;
+  transition: opacity 0.3s var(--e-quart), transform 0.4s var(--e-quart);
+}
+.menu__link:hover {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+/* Pill / trigger — always the bottom row. */
+.menu__pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 16px 22px;
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: var(--step-0);
+  font-weight: 500;
+  cursor: pointer;
+}
+/* Hamburger ↔ X icon, built from two bars (currentColor adapts). */
+.menu__icon {
+  position: relative;
+  width: 22px;
+  height: 14px;
+  flex: none;
+}
+.menu__icon i {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+  border-radius: 2px;
+  transition: transform 0.4s var(--e-quart), top 0.4s var(--e-quart);
+}
+.menu__icon i:nth-child(1) {
+  top: 4px;
+}
+.menu__icon i:nth-child(2) {
+  top: 10px;
+}
+.menu[data-open="true"] .menu__icon i:nth-child(1) {
+  top: 6px;
+  transform: rotate(45deg);
+}
+.menu[data-open="true"] .menu__icon i:nth-child(2) {
+  top: 6px;
+  transform: rotate(-45deg);
+}
+

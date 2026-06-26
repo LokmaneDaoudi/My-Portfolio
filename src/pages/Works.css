@@ -1,0 +1,64 @@
+.home {
+  position: relative;
+  min-height: 100svh;
+}
+
+.viewtoggle {
+  position: fixed;
+  top: clamp(16px, 2vw, 26px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-header);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--step-0);
+  text-transform: lowercase;
+}
+.viewtoggle button {
+  color: var(--chalk-2);
+  letter-spacing: -0.01em;
+  transition: color 0.3s var(--e-quart);
+}
+.viewtoggle button.is-on {
+  color: var(--chalk);
+}
+.viewtoggle button:hover {
+  color: var(--chalk);
+}
+.viewtoggle__dot {
+  color: var(--chalk-2);
+  opacity: 0.6;
+}
+
+/* the spiral / list views crossfade through this stage */
+.viewstage {
+  position: relative;
+  min-height: 100svh;
+}
+.viewpane {
+  width: 100%;
+  animation: viewIn 0.55s var(--e-quart) both;
+}
+@keyframes viewIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewpane {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .viewtoggle {
+    top: auto;
+    bottom: clamp(16px, 4vw, 28px);
+  }
+}

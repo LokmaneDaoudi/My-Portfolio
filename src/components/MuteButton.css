@@ -1,0 +1,62 @@
+.mute {
+  position: fixed;
+  right: clamp(16px, 2.5vw, 36px);
+  bottom: clamp(16px, 2.5vw, 36px);
+  z-index: var(--z-header);
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: oklch(0.98 0.004 85);
+  color: oklch(0.18 0.01 60);
+  box-shadow: 0 8px 24px oklch(0 0 0 / 0.3);
+  transition: transform 0.4s var(--e-quart), background 0.3s var(--e-quart);
+}
+.mute:hover {
+  transform: scale(1.07);
+}
+
+.mute__bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 18px;
+}
+.mute__bars i {
+  width: 2.5px;
+  background: currentColor;
+  border-radius: 2px;
+  animation: mute-eq 850ms var(--e-quart) infinite alternate;
+}
+.mute__bars i:nth-child(1) {
+  height: 14px;
+  animation-delay: 0ms;
+}
+.mute__bars i:nth-child(2) {
+  height: 8px;
+  animation-delay: 140ms;
+}
+.mute__bars i:nth-child(3) {
+  height: 18px;
+  animation-delay: 280ms;
+}
+.mute__bars i:nth-child(4) {
+  height: 10px;
+  animation-delay: 80ms;
+}
+
+@keyframes mute-eq {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mute__bars i {
+    animation: none;
+  }
+}

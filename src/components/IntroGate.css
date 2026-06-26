@@ -1,0 +1,174 @@
+/* ── Paper + distorting grid — clip-path hole set via JS spring ── */
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-gate);
+  background: oklch(0.965 0 0);
+}
+
+/* ── WebGL distorting-grid canvas ── */
+.gate__gl {
+  position: absolute;
+  inset: 0;
+}
+.gate__gl canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.gate__gl--static {
+  background-color: oklch(0.965 0 0);
+  background-image:
+    linear-gradient(oklch(0.04 0 0 / 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(0.04 0 0 / 0.16) 1px, transparent 1px);
+  background-size: 46px 46px;
+}
+
+/* ── Orb button — sibling of gate, floats above at z-index 901 ── */
+.gate__btn {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: calc(var(--z-gate) + 1);
+  pointer-events: all;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  border: none;
+  background-color: var(--ink);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 20px 60px -20px oklch(0 0 0 / 0.6);
+
+  transition:
+    background-color 0.55s 0.12s var(--e-quart),
+    box-shadow 0.55s 0.12s var(--e-quart);
+}
+.gate__btn[data-open="true"] {
+  background-color: transparent;
+  box-shadow: none;
+  animation: orb-weight 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes orb-weight {
+  0%   { transform: translate(-50%, -50%) scale(1); }
+  28%  { transform: translate(-50%, -50%) scale(0.86); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+/* ── Labels shared base ── */
+.gate__label {
+  position: absolute;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--chalk);
+  pointer-events: none;
+  user-select: none;
+  line-height: 0.9;
+  transition:
+    opacity 0.25s var(--e-quart),
+    transform 0.3s var(--e-quart);
+}
+
+/* "GO" — visible at rest, fades out on hover */
+.gate__label--go {
+  font-family: "League Gothic", var(--font-sans);
+  font-size: 3.5rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  opacity: 1;
+  transform: scale(1);
+}
+.gate__label--go[data-open="true"] {
+  opacity: 0;
+  transform: scale(0.7);
+}
+
+/* "LET'S ROLL" — hidden at rest, appears on hover */
+.gate__label--roll {
+  font-family: "League Gothic", var(--font-sans);
+  font-size: clamp(5rem, 22vmin, 14rem);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  opacity: 0;
+  transform: scale(1.15);
+}
+.gate__label--roll[data-open="true"] {
+  opacity: 1;
+  transform: scale(1);
+  transition-delay: 0.05s;
+}
+.gate__label--roll[data-clicking="true"] {
+  opacity: 0;
+  transform: scale(0.15);
+  transition: opacity 0.2s var(--e-quart), transform 0.25s var(--e-quart);
+  transition-delay: 0s;
+}
+
+/* ── Kinetic background type — drifts behind the orb, clipped by the hole ── */
+.gate__bg-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.gate__marquee {
+  display: flex;
+  flex: none;
+  white-space: nowrap;
+  font-family: "League Gothic", var(--font-sans);
+  font-size: clamp(7rem, 21vw, 24rem);
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  color: var(--ink);
+  opacity: 0.06;
+  will-change: transform;
+  animation:
+    gate-drift 42s linear infinite,
+    gate-fade 1.4s var(--e-quart) both;
+}
+
+@keyframes gate-drift {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+@keyframes gate-fade {
+  from { opacity: 0; }
+  to   { opacity: 0.06; }
+}
+
+/* ── Logo at the bottom of the gate ── */
+.gate__logo {
+  position: fixed;
+  bottom: 2.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: calc(var(--z-gate) + 1);
+  height: 64px;
+  width: auto;
+  pointer-events: none;
+  user-select: none;
+  /* white SVG → #333 */
+  filter: invert(1) brightness(0.2);
+  transition: opacity 0.25s var(--e-quart);
+}
+.gate__logo[data-clicking="true"] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate__btn,
+  .gate__label {
+    transition: none;
+  }
+  .gate__marquee {
+    animation: gate-fade 1.4s var(--e-quart) both;
+  }
+}

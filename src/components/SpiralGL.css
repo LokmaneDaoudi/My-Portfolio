@@ -1,0 +1,40 @@
+.spiralgl {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  min-height: 600px;
+  touch-action: pan-y;
+}
+.spiralgl canvas {
+  display: block;
+}
+
+.spiralgl__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px 6px 6px;
+  border-radius: 100px;
+  background: oklch(0.98 0.004 85);
+  color: oklch(0.18 0.01 60);
+  white-space: nowrap;
+  box-shadow: 0 10px 28px oklch(0 0 0 / 0.5);
+  pointer-events: none;
+  will-change: transform;
+  transition: opacity 0.3s var(--e-quart);
+}
+.spiralgl__label img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.spiralgl__label span {
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
