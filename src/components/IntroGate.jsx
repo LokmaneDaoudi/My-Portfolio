@@ -18,6 +18,9 @@ const FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uCell;
   uniform float uDpr;
+  uniform sampler2D uText;
+  uniform float uTextAspect;    // strip width / height
+  uniform float uTextHeightPx;  // on-screen band height, device px
 
   void main() {
     vec2 frag = gl_FragCoord.xy;
@@ -35,7 +38,20 @@ const FRAGMENT = /* glsl */ `
     float l    = 1.0 - min(line, 1.0);
     float ink  = l * (0.22 + 0.26 * falloff);
 
-    gl_FragColor = vec4(mix(vec3(0.965), vec3(0.04), ink), 1.0);
+    vec3 col = mix(vec3(0.965), vec3(0.04), ink);
+
+    // Marquee text — sampled with the SAME lensed coordinate, so it bends
+    // wherever the cursor warps the grid. Centred horizontal band, drifting.
+    float bandH = uTextHeightPx;
+    float v = (sampleP.y - res.y * 0.5) / bandH + 0.5;
+    if (v > 0.0 && v < 1.0) {
+      float u = (sampleP.x + uTime * uDpr * 30.0) / (bandH * uTextAspect);
+      float textA = texture2D(uText, vec2(fract(u), v)).a;
+      float op = 0.06 * (1.0 + 0.9 * falloff);
+      col = mix(col, vec3(0.04), clamp(textA * op, 0.0, 1.0));
+    }
+
+    gl_FragColor = vec4(col, 1.0);
   }
 `;
 
@@ -152,16 +168,57 @@ export default function IntroGate() {
     mount.appendChild(renderer.domElement);
     const canvas = renderer.domElement;
 
+    // Seamless one-unit text strip, drawn at device resolution. The shader
+    // tiles it horizontally (fract) and bends it with the cursor lens.
+    const textCanvas = document.createElement("canvas");
+    const tctx = textCanvas.getContext("2d");
+    const textTex = new THREE.CanvasTexture(textCanvas);
+    textTex.minFilter = THREE.LinearFilter;
+    textTex.magFilter = THREE.LinearFilter;
+    textTex.generateMipmaps = false;
+
+    const UNIT = "EXPERIENCE IS EVERYTHING \u2738 ";
+    const drawText = () => {
+      const displayFont = Math.min(Math.max(0.21 * window.innerWidth, 112), 384);
+      const fontPx = displayFont * dpr;
+      tctx.font = `${fontPx}px "League Gothic", sans-serif`;
+      if ("letterSpacing" in tctx) tctx.letterSpacing = `${fontPx * 0.005}px`;
+      const w = Math.max(1, Math.ceil(tctx.measureText(UNIT).width));
+      const h = Math.ceil(fontPx * 1.3);
+      textCanvas.width = w;
+      textCanvas.height = h;
+      // dimensions reset the context state — restore it
+      tctx.font = `${fontPx}px "League Gothic", sans-serif`;
+      if ("letterSpacing" in tctx) tctx.letterSpacing = `${fontPx * 0.005}px`;
+      tctx.textBaseline = "middle";
+      tctx.fillStyle = "#fff";
+      tctx.fillText(UNIT, 0, h / 2);
+      textTex.needsUpdate = true;
+      return { w, h };
+    };
+    let dims = drawText();
+    // League Gothic may not be ready on first paint — redraw once it loads.
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        dims = drawText();
+        material.uniforms.uTextAspect.value = dims.w / dims.h;
+        material.uniforms.uTextHeightPx.value = dims.h;
+      });
+    }
+
     const scene    = new THREE.Scene();
     const camera   = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const geometry = new THREE.PlaneGeometry(2, 2);
     const material = new THREE.ShaderMaterial({
       uniforms: {
-        uResolution: { value: new THREE.Vector2(width * dpr, height * dpr) },
-        uMouse:      { value: new THREE.Vector2(0.5, 0.5) },
-        uTime:       { value: 0 },
-        uCell:       { value: 46 },
-        uDpr:        { value: dpr },
+        uResolution:   { value: new THREE.Vector2(width * dpr, height * dpr) },
+        uMouse:        { value: new THREE.Vector2(0.5, 0.5) },
+        uTime:         { value: 0 },
+        uCell:         { value: 46 },
+        uDpr:          { value: dpr },
+        uText:         { value: textTex },
+        uTextAspect:   { value: dims.w / dims.h },
+        uTextHeightPx: { value: dims.h },
       },
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
@@ -192,6 +249,9 @@ export default function IntroGate() {
       height = mount.clientHeight || window.innerHeight;
       renderer.setSize(width, height);
       material.uniforms.uResolution.value.set(width * dpr, height * dpr);
+      dims = drawText();
+      material.uniforms.uTextAspect.value = dims.w / dims.h;
+      material.uniforms.uTextHeightPx.value = dims.h;
     });
     ro.observe(mount);
 
@@ -200,6 +260,7 @@ export default function IntroGate() {
       ro.disconnect();
       geometry.dispose();
       material.dispose();
+      textTex.dispose();
       renderer.dispose();
       canvas.parentNode?.removeChild(canvas);
     };
@@ -260,12 +321,14 @@ export default function IntroGate() {
           <div className="gate__gl gate__gl--static" />
         )}
 
-        <div className="gate__bg-text" aria-hidden="true">
-          <div className="gate__marquee">
-            <span>Experience&nbsp;is&nbsp;everything&nbsp;&#10038;&nbsp;Experience&nbsp;is&nbsp;everything&nbsp;&#10038;&nbsp;</span>
-            <span>Experience&nbsp;is&nbsp;everything&nbsp;&#10038;&nbsp;Experience&nbsp;is&nbsp;everything&nbsp;&#10038;&nbsp;</span>
+        {(!supported || reduce) && (
+          <div className="gate__bg-text" aria-hidden="true">
+            <div className="gate__marquee">
+              <span>Experience&nbsp;is&nbsp;everything&nbsp;&#10038;&nbsp;Experience&nbsp;is&nbsp;everything&nbsp;&#10038;&nbsp;</span>
+              <span>Experience&nbsp;is&nbsp;everything&nbsp;&#10038;&nbsp;Experience&nbsp;is&nbsp;everything&nbsp;&#10038;&nbsp;</span>
+            </div>
           </div>
-        </div>
+        )}
       </motion.div>
 
       <motion.img
