@@ -13,6 +13,7 @@ export function EntryProvider({ children }) {
   // Sound is on by default; the ambient layer starts on the first gesture
   // (browsers block audio until then). The UI sound effects self-arm in sfx.js.
   const [soundOn, setSoundOn] = useState(true);
+  // Intro gate shows on every load.
   const [entered, setEntered] = useState(false);
 
   useEffect(() => {

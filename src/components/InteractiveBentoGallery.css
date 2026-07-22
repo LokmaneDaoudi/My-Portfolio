@@ -1,0 +1,428 @@
+/* ============================================================
+   Interactive Bento Gallery
+   Vanilla-CSS port of a Tailwind component, themed to the
+   portfolio's tokens (see index.css). Class naming follows the
+   project's block__element convention (cf. .projectx__*).
+   ============================================================ */
+
+.bento {
+  position: relative;
+  width: 100%;
+}
+
+/* ---- Heading (editorial, left-aligned) ---- */
+.bento__head {
+  margin-bottom: clamp(20px, 3vh, 34px);
+}
+.bento__head-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.bento__title {
+  margin: 0;
+  font-size: clamp(1.7rem, 3vw, 2.6rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.bento__count {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.bento__lede {
+  margin: 10px 0 0;
+  max-width: 52ch;
+  font-size: clamp(0.9rem, 1.2vw, 1rem);
+  color: var(--ink-3);
+}
+
+/* ---- Frame grid ----
+   A deliberate, position-driven composition rather than an auto-flow bento,
+   so bottoms align cleanly. Mobile stacks; tablet leads with a wide frame
+   over a pair; desktop is an asymmetric lead frame beside a stacked pair,
+   sharing one baseline via a fixed-height grid. */
+.bento__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(12px, 1.4vw, 20px);
+}
+
+.bento__cell {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  aspect-ratio: 16 / 10;
+  cursor: move;
+  box-shadow: 0 1px 2px oklch(0.19 0.012 60 / 0.05);
+  transition: box-shadow 0.45s var(--e-quart);
+}
+.bento__cell:hover {
+  box-shadow: 0 20px 44px oklch(0.19 0.012 60 / 0.18);
+}
+
+/* Tablet: wide lead frame, then a pair beneath it. */
+@media (min-width: 640px) {
+  .bento__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bento__cell:first-child {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 9;
+  }
+  .bento__cell:not(:first-child) {
+    aspect-ratio: 4 / 5;
+  }
+}
+
+/* Desktop: a scalable editorial rhythm on a 6-column grid.
+   Frames tile in a repeating 5-cycle so any count stays composed:
+     1  lead frame        4 cols x 2 rows
+     2  companion (top)    2 cols x 1 row   } stacked beside the lead
+     3  companion (bottom) 2 cols x 1 row   }
+     4  wide (left)        3 cols x 2 rows  } a paired band below
+     5  wide (right)       3 cols x 2 rows  }
+   Three frames alone reproduce the lead + stacked-pair composition.
+   Auto-placement fills the tracks in order; row height is fixed so every
+   row shares one baseline. Remainder rules keep partial cycles gapless. */
+@media (min-width: 900px) {
+  .bento__grid {
+    grid-template-columns: repeat(6, 1fr);
+    grid-auto-rows: clamp(150px, 21vh, 220px);
+  }
+  /* Reset the tablet aspect-ratios; grid tracks own the height here. */
+  .bento__cell:first-child,
+  .bento__cell:not(:first-child) {
+    aspect-ratio: auto;
+  }
+  .bento__cell:nth-child(5n + 1) {
+    grid-column: span 4;
+    grid-row: span 2;
+  }
+  .bento__cell:nth-child(5n + 2),
+  .bento__cell:nth-child(5n + 3) {
+    grid-column: span 2;
+    grid-row: span 1;
+  }
+  .bento__cell:nth-child(5n + 4),
+  .bento__cell:nth-child(5n + 5) {
+    grid-column: span 3;
+    grid-row: span 2;
+  }
+
+  /* Remainder handling for cycles that don't end on a full five. */
+  /* Lone lead frame: let it run full width. */
+  .bento__cell:nth-child(5n + 1):last-child {
+    grid-column: span 6;
+  }
+  /* Lead + one companion: the companion fills the lead's full height. */
+  .bento__cell:nth-child(5n + 2):last-child {
+    grid-row: span 2;
+  }
+  /* Lead + pair + one wide: that wide frame spans the full band. */
+  .bento__cell:nth-child(5n + 4):last-child {
+    grid-column: span 6;
+  }
+}
+
+/* ---- Media element (image or video wrapper) ---- */
+.bento__media {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+img.bento__media {
+  object-fit: cover;
+  cursor: pointer;
+}
+.bento__media--fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.6s var(--e-quart);
+}
+.bento__cell:hover .bento__media--fill {
+  transform: scale(1.05);
+}
+.bento__media--contain {
+  width: 100%;
+  height: 100%;
+  background: oklch(0.1 0.006 60 / 0.6);
+}
+img.bento__media--contain {
+  object-fit: contain;
+}
+
+.bento__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.bento__media--contain .bento__video {
+  object-fit: contain;
+}
+
+/* Video buffering spinner */
+.bento__buffering {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: oklch(0 0 0 / 0.1);
+}
+.bento__spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid oklch(1 0 0 / 0.3);
+  border-top-color: oklch(1 0 0 / 1);
+  border-radius: 50%;
+  animation: bento-spin 0.7s linear infinite;
+}
+@keyframes bento-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---- Persistent frame number (filmic timecode) ---- */
+.bento__frame-no {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--accent-soft);
+  background: oklch(0.145 0.008 60 / 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+/* ---- Grid cell hover overlay (caption reveal) ---- */
+.bento__cell-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(12px, 1.5vw, 18px);
+  opacity: 0;
+  transition: opacity 0.4s var(--e-quart);
+  pointer-events: none;
+}
+.bento__cell:hover .bento__cell-overlay {
+  opacity: 1;
+}
+.bento__cell-gradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    oklch(0.1 0.006 60 / 0.88),
+    oklch(0.1 0.006 60 / 0.25) 45%,
+    transparent
+  );
+}
+.bento__cell-desc {
+  position: relative;
+  margin: 0;
+  max-width: 34ch;
+  color: var(--chalk);
+  font-size: clamp(0.8rem, 1.1vw, 0.95rem);
+  line-height: 1.4;
+  transform: translateY(8px);
+  transition: transform 0.5s var(--e-quart);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bento__cell:hover .bento__cell-desc {
+  transform: translateY(0);
+}
+
+/* ============================================================
+   Lightbox modal
+   ============================================================ */
+/* Full-viewport lightbox. The original component uses a floating 600px panel
+   on desktop, but this site has persistent bottom-center chrome (SwitchBar +
+   Menu) that the draggable dock would collide with — so we cover the viewport
+   and sit above the chrome (below the custom cursor/grain at 9998+). */
+.bento__modal {
+  position: fixed;
+  inset: 0;
+  z-index: 860;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  background:
+    radial-gradient(
+      120% 120% at 50% 38%,
+      oklch(0.22 0.012 60 / 0.72),
+      oklch(0.05 0.006 60 / 0.95) 70%
+    );
+}
+
+.bento__modal-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.bento__stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(16px, 3vw, 44px);
+  /* reserve room at the bottom so the enlarged dock never overlaps */
+  padding-bottom: clamp(104px, 16vh, 150px);
+  background: transparent;
+}
+.bento__viewer {
+  position: relative;
+  width: 92%;
+  max-width: min(1180px, 92vw);
+  aspect-ratio: 16 / 9;
+  height: auto;
+  max-height: 74vh;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 30px 90px oklch(0 0 0 / 0.6);
+}
+.bento__viewer-caption {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: clamp(8px, 1.5vw, 16px);
+  background: linear-gradient(to top, oklch(0 0 0 / 0.5), transparent);
+}
+.bento__viewer-title {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  font-weight: 600;
+}
+.bento__viewer-desc {
+  margin: 4px 0 0;
+  color: oklch(1 0 0 / 0.8);
+  font-size: clamp(0.75rem, 1.4vw, 0.875rem);
+}
+
+/* Close button */
+.bento__close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  place-items: center;
+  padding: 11px;
+  border-radius: 999px;
+  background: oklch(1 0 0 / 0.1);
+  border: 1px solid oklch(1 0 0 / 0.16);
+  color: oklch(0.98 0 0);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background 0.2s var(--e-quart);
+}
+.bento__close:hover {
+  background: oklch(1 0 0 / 0.22);
+}
+.bento__close-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---- Draggable thumbnail dock ---- */
+.bento__dock-wrap {
+  position: fixed;
+  z-index: 870;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  touch-action: none;
+}
+.bento__dock {
+  position: relative;
+  border-radius: 14px;
+  background: oklch(0.17 0.008 60 / 0.6);
+  border: 1px solid oklch(1 0 0 / 0.12);
+  box-shadow: 0 12px 40px oklch(0 0 0 / 0.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  cursor: grab;
+}
+.bento__dock:active {
+  cursor: grabbing;
+}
+.bento__dock-inner {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 10px 14px;
+}
+.bento__dock-item {
+  position: relative;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  margin-left: -10px;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px transparent;
+  transition: box-shadow 0.2s var(--e-quart);
+}
+.bento__dock-item:first-child {
+  margin-left: 0;
+}
+.bento__dock-item:hover {
+  box-shadow: 0 0 0 2px oklch(1 0 0 / 0.3);
+}
+.bento__dock-item.is-active {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.bento__dock-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    oklch(1 0 0 / 0.05) 60%,
+    oklch(1 0 0 / 0.2)
+  );
+}
+.bento__dock-glow {
+  position: absolute;
+  inset: -8px;
+  background: oklch(1 0 0 / 0.2);
+  filter: blur(16px);
+}
+@media (max-width: 639px) {
+  .bento__dock-item {
+    width: 46px;
+    height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bento__spinner {
+    animation-duration: 0.001ms;
+    animation-iteration-count: 1;
+  }
+}

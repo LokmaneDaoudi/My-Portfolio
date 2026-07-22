@@ -169,25 +169,71 @@ export default function SpiralGL() {
     // Shared geometry: a 1x1 plane subdivided enough (8x8) for the bend.
     const geometry = new THREE.PlaneGeometry(1, 1, 8, 8);
 
-    // One texture per project (real image if project.thumb is a URL, otherwise
-    // a vibrant generated still), reused across both halves of the doubled
-    // array so the same project always looks identical.
+    // One texture per project. If a project has a designed `card` image we load
+    // it; otherwise (and if that file is missing) we fall back to a vibrant
+    // generated still. Cached so the same project always looks identical across
+    // both halves of the tiled array.
     const texCache = new Map();
-    const getTexture = (project, seed) => {
-      if (texCache.has(seed)) return texCache.get(seed);
-      const canvas = makeCardCanvas(seed);
-      const tex = new THREE.CanvasTexture(canvas);
+    const applyTexOpts = (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = maxAniso;
       tex.wrapS = THREE.ClampToEdgeWrapping;
       tex.wrapT = THREE.ClampToEdgeWrapping;
-      const entry = { tex, url: canvas.toDataURL("image/jpeg", 0.72), w: canvas.width, h: canvas.height };
-      texCache.set(seed, entry);
+    };
+    const generatedEntry = (seed) => {
+      const canvas = makeCardCanvas(seed);
+      const tex = new THREE.CanvasTexture(canvas);
+      applyTexOpts(tex);
+      return {
+        tex,
+        url: canvas.toDataURL("image/jpeg", 0.72),
+        w: canvas.width,
+        h: canvas.height,
+      };
+    };
+    const updateMeshesFor = (project, entry) => {
+      planes.forEach((m) => {
+        if (m.userData.project !== project) return;
+        m.material.uniforms.uTexture.value = entry.tex;
+        m.material.uniforms.uImageSizes.value.set(entry.w, entry.h);
+        m.userData.cardImage = entry.url;
+      });
+    };
+    const getTexture = (project, seed) => {
+      const key = project.card || `gen-${seed}`;
+      if (texCache.has(key)) return texCache.get(key);
+
+      let entry;
+      if (project.card) {
+        const tex = loader.load(
+          project.card,
+          (t) => {
+            entry.w = t.image?.naturalWidth || entry.w;
+            entry.h = t.image?.naturalHeight || entry.h;
+            updateMeshesFor(project, entry);
+          },
+          undefined,
+          () => {
+            // file missing / failed — fall back to generated art in place.
+            const g = generatedEntry(seed);
+            Object.assign(entry, g);
+            updateMeshesFor(project, entry);
+          }
+        );
+        applyTexOpts(tex);
+        entry = { tex, url: project.card, w: 1600, h: 1000 };
+      } else {
+        entry = generatedEntry(seed);
+      }
+      texCache.set(key, entry);
       return entry;
     };
 
-    // Doubled so the modulo wrap is seamless in both directions.
-    const list = [...projects, ...projects];
+    // Tiled so the helix column is tall enough that its ends stay off-screen
+    // (the "infinite" illusion) and the modulo wrap is seamless both ways.
+    // Repeating a whole number of times keeps every project evenly spaced.
+    const reps = Math.max(2, Math.ceil(24 / projects.length));
+    const list = Array.from({ length: reps }, () => projects).flat();
     const count = list.length;
     const centerIndex = Math.floor(count / 2);
 

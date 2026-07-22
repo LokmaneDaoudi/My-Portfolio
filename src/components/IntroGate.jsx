@@ -1,69 +1,30 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import * as THREE from "three";
 import { useEntry } from "../context/EntryContext";
+import KineticGrid from "./KineticGrid";
 import logo from "../assets/logo.svg";
 import "./IntroGate.css";
 
-const VERTEX = /* glsl */ `
-  void main() {
-    gl_Position = vec4(position, 1.0);
-  }
-`;
-
-const FRAGMENT = /* glsl */ `
-  precision highp float;
-  uniform vec2 uResolution;
-  uniform vec2 uMouse;
-  uniform float uTime;
-  uniform float uCell;
-  uniform float uDpr;
-  uniform sampler2D uText;
-  uniform float uTextAspect;    // strip width / height
-  uniform float uTextHeightPx;  // on-screen band height, device px
-
-  void main() {
-    vec2 frag = gl_FragCoord.xy;
-    vec2 res  = uResolution;
-    vec2 mousePx = uMouse * res;
-
-    vec2 d    = frag - mousePx;
-    float radius  = min(res.x, res.y) * 0.34;
-    float falloff = smoothstep(radius, 0.0, length(d));
-    vec2 sampleP  = mousePx + d * (1.0 - falloff * 0.42);
-
-    vec2 g    = sampleP / (uCell * uDpr);
-    vec2 grid = abs(fract(g - 0.5) - 0.5) / fwidth(g);
-    float line = min(grid.x, grid.y);
-    float l    = 1.0 - min(line, 1.0);
-    float ink  = l * (0.22 + 0.26 * falloff);
-
-    vec3 col = mix(vec3(0.965), vec3(0.04), ink);
-
-    // Marquee text — sampled with the SAME lensed coordinate, so it bends
-    // wherever the cursor warps the grid. Centred horizontal band, drifting.
-    float bandH = uTextHeightPx;
-    float v = (sampleP.y - res.y * 0.5) / bandH + 0.5;
-    if (v > 0.0 && v < 1.0) {
-      float u = (sampleP.x + uTime * uDpr * 30.0) / (bandH * uTextAspect);
-      float textA = texture2D(uText, vec2(fract(u), v)).a;
-      float op = 0.06 * (1.0 + 0.9 * falloff);
-      col = mix(col, vec3(0.04), clamp(textA * op, 0.0, 1.0));
-    }
-
-    gl_FragColor = vec4(col, 1.0);
-  }
-`;
-
-function webglSupported() {
+// Resolve a CSS custom property (e.g. "--accent") to {r,g,b,a} bytes so the
+// canvas grid can tint itself from the site's design tokens. Painting the token
+// onto a 1px canvas converts oklch()/any CSS color into plain sRGB bytes.
+function resolveVar(name, fallback) {
   try {
+    const raw = getComputedStyle(document.documentElement)
+      .getPropertyValue(name)
+      .trim();
+    if (!raw) return fallback;
     const c = document.createElement("canvas");
-    return !!(
-      window.WebGLRenderingContext &&
-      (c.getContext("webgl2") || c.getContext("webgl"))
-    );
+    c.width = c.height = 1;
+    const cx = c.getContext("2d");
+    cx.fillStyle = "rgba(0,0,0,0)";
+    cx.fillStyle = raw;
+    cx.fillRect(0, 0, 1, 1);
+    const d = cx.getImageData(0, 0, 1, 1).data;
+    return { r: d[0], g: d[1], b: d[2], a: d[3] / 255 };
   } catch {
-    return false;
+    return fallback;
   }
 }
 
@@ -82,17 +43,34 @@ function gatePath(r) {
 
 export default function IntroGate() {
   const { enter } = useEntry();
-  const mountRef  = useRef(null);
+  const navigate = useNavigate();
   const gateRef   = useRef(null);  // gate motion.div — clip-path goes here
   const btnRef    = useRef(null);
   const springRef = useRef({ pos: 54, vel: 0, rafId: null, open: false });
-  const [supported] = useState(() => webglSupported());
   const [reduce]    = useState(
     () => typeof window !== "undefined" &&
           window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
   const [hover, setHover] = useState(false);
   const [clicking, setClicking] = useState(false);
+
+  // Tint the kinetic grid from the site's tokens: dark void ground, vermilion
+  // accent for the reactive warp glow, nodes, and click ripples.
+  const gridTheme = useMemo(() => {
+    const bg = resolveVar("--void", { r: 22, g: 22, b: 24, a: 1 });
+    const accent = resolveVar("--accent", { r: 224, g: 84, b: 52, a: 1 });
+    const accentSoft = resolveVar("--accent-soft", { r: 232, g: 107, b: 63, a: 1 });
+    return {
+      bg: `rgb(${bg.r},${bg.g},${bg.b})`,
+      lineBase: { r: 255, g: 255, b: 255, a: 0.1 },
+      lineActive: { r: accent.r, g: accent.g, b: accent.b, a: 0.9 },
+      nodeBase: { r: 255, g: 255, b: 255, a: 0.18 },
+      nodeActive: { r: accent.r, g: accent.g, b: accent.b, a: 1 },
+      glow: `${accent.r},${accent.g},${accent.b}`,
+      ripple: `${accentSoft.r},${accentSoft.g},${accentSoft.b}`,
+      dotColor: "rgba(255,255,255,0.045)",
+    };
+  }, []);
 
   // Set initial clip-path (tiny hole, hidden under the orb)
   useEffect(() => {
@@ -154,118 +132,6 @@ export default function IntroGate() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // WebGL distorting grid
-  useEffect(() => {
-    if (!supported || reduce) return;
-    const mount = mountRef.current;
-    let width = mount.clientWidth || window.innerWidth;
-    let height = mount.clientHeight || window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio, 2);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(width, height);
-    mount.appendChild(renderer.domElement);
-    const canvas = renderer.domElement;
-
-    // Seamless one-unit text strip, drawn at device resolution. The shader
-    // tiles it horizontally (fract) and bends it with the cursor lens.
-    const textCanvas = document.createElement("canvas");
-    const tctx = textCanvas.getContext("2d");
-    const textTex = new THREE.CanvasTexture(textCanvas);
-    textTex.minFilter = THREE.LinearFilter;
-    textTex.magFilter = THREE.LinearFilter;
-    textTex.generateMipmaps = false;
-
-    const UNIT = "EXPERIENCE IS EVERYTHING \u2738 ";
-    const drawText = () => {
-      const displayFont = Math.min(Math.max(0.21 * window.innerWidth, 112), 384);
-      const fontPx = displayFont * dpr;
-      tctx.font = `${fontPx}px "League Gothic", sans-serif`;
-      if ("letterSpacing" in tctx) tctx.letterSpacing = `${fontPx * 0.005}px`;
-      const w = Math.max(1, Math.ceil(tctx.measureText(UNIT).width));
-      const h = Math.ceil(fontPx * 1.3);
-      textCanvas.width = w;
-      textCanvas.height = h;
-      // dimensions reset the context state — restore it
-      tctx.font = `${fontPx}px "League Gothic", sans-serif`;
-      if ("letterSpacing" in tctx) tctx.letterSpacing = `${fontPx * 0.005}px`;
-      tctx.textBaseline = "middle";
-      tctx.fillStyle = "#fff";
-      tctx.fillText(UNIT, 0, h / 2);
-      textTex.needsUpdate = true;
-      return { w, h };
-    };
-    let dims = drawText();
-    // League Gothic may not be ready on first paint — redraw once it loads.
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        dims = drawText();
-        material.uniforms.uTextAspect.value = dims.w / dims.h;
-        material.uniforms.uTextHeightPx.value = dims.h;
-      });
-    }
-
-    const scene    = new THREE.Scene();
-    const camera   = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    const geometry = new THREE.PlaneGeometry(2, 2);
-    const material = new THREE.ShaderMaterial({
-      uniforms: {
-        uResolution:   { value: new THREE.Vector2(width * dpr, height * dpr) },
-        uMouse:        { value: new THREE.Vector2(0.5, 0.5) },
-        uTime:         { value: 0 },
-        uCell:         { value: 46 },
-        uDpr:          { value: dpr },
-        uText:         { value: textTex },
-        uTextAspect:   { value: dims.w / dims.h },
-        uTextHeightPx: { value: dims.h },
-      },
-      vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
-    });
-    material.extensions.derivatives = true;
-    scene.add(new THREE.Mesh(geometry, material));
-
-    const glTarget = new THREE.Vector2(0.5, 0.5);
-    window.addEventListener("pointermove", (e) => {
-      glTarget.x = e.clientX / window.innerWidth;
-      glTarget.y = 1 - e.clientY / window.innerHeight;
-    });
-
-    const clock = new THREE.Clock();
-    let raf;
-    const tick = () => {
-      const u = material.uniforms;
-      u.uMouse.value.x += (glTarget.x - u.uMouse.value.x) * 0.08;
-      u.uMouse.value.y += (glTarget.y - u.uMouse.value.y) * 0.08;
-      u.uTime.value = clock.getElapsedTime();
-      renderer.render(scene, camera);
-      raf = requestAnimationFrame(tick);
-    };
-    tick();
-
-    const ro = new ResizeObserver(() => {
-      width = mount.clientWidth || window.innerWidth;
-      height = mount.clientHeight || window.innerHeight;
-      renderer.setSize(width, height);
-      material.uniforms.uResolution.value.set(width * dpr, height * dpr);
-      dims = drawText();
-      material.uniforms.uTextAspect.value = dims.w / dims.h;
-      material.uniforms.uTextHeightPx.value = dims.h;
-    });
-    ro.observe(mount);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-      geometry.dispose();
-      material.dispose();
-      textTex.dispose();
-      renderer.dispose();
-      canvas.parentNode?.removeChild(canvas);
-    };
-  }, [supported, reduce]);
-
   const onEnter = () => {
     setHover(true);
     springRef.current.open = true;
@@ -287,23 +153,34 @@ export default function IntroGate() {
     s.target = Math.sqrt(W * W + H * H) / 2 + 8;
     if (s.rafId) cancelAnimationFrame(s.rafId);
 
-    // Enter the site early — hole is visually covering screen by then
-    setTimeout(() => enter(true), 480);
+    // Redirect to home FIRST, while the gate + orb still fully cover the screen.
+    // LET'S ROLL always lands on the home page, whatever route the gate happened
+    // to load over. The route swap (the deep page's exit + home's enter) happens
+    // hidden behind the gate, so the previous page never flashes during reveal.
+    navigate("/");
 
     const STIFFNESS = 140, DAMPING = 18, MASS = 1;
-    const tick = () => {
-      const acc = (-STIFFNESS * (s.pos - s.target) - DAMPING * s.vel) / MASS;
-      s.vel += acc / 60;
-      s.pos += s.vel / 60;
-      if (gateRef.current) gateRef.current.style.clipPath = gatePath(s.pos);
-      if (btnRef.current) {
-        btnRef.current.style.width  = `${s.pos * 2}px`;
-        btnRef.current.style.height = `${s.pos * 2}px`;
-      }
-      const settled = Math.abs(s.pos - s.target) < 1 && Math.abs(s.vel) < 1;
-      if (!settled) s.rafId = requestAnimationFrame(tick);
+    const explode = () => {
+      const tick = () => {
+        const acc = (-STIFFNESS * (s.pos - s.target) - DAMPING * s.vel) / MASS;
+        s.vel += acc / 60;
+        s.pos += s.vel / 60;
+        if (gateRef.current) gateRef.current.style.clipPath = gatePath(s.pos);
+        if (btnRef.current) {
+          btnRef.current.style.width  = `${s.pos * 2}px`;
+          btnRef.current.style.height = `${s.pos * 2}px`;
+        }
+        const settled = Math.abs(s.pos - s.target) < 1 && Math.abs(s.vel) < 1;
+        if (!settled) s.rafId = requestAnimationFrame(tick);
+      };
+      s.rafId = requestAnimationFrame(tick);
     };
-    s.rafId = requestAnimationFrame(tick);
+
+    // Hold the cover for one beat so the deep page has fully exited (its
+    // AnimatePresence exit is 0.35s) and home has begun mounting underneath.
+    // Then blow the hole open onto home, and lift the gate once it's wide.
+    setTimeout(explode, 360);
+    setTimeout(() => enter(true), 840);
   };
 
   return (
@@ -315,20 +192,7 @@ export default function IntroGate() {
         exit={{ opacity: 0, transition: { duration: 0 } }}
         aria-hidden="true"
       >
-        {supported && !reduce ? (
-          <div className="gate__gl" ref={mountRef} />
-        ) : (
-          <div className="gate__gl gate__gl--static" />
-        )}
-
-        {(!supported || reduce) && (
-          <div className="gate__bg-text" aria-hidden="true">
-            <div className="gate__marquee">
-              <span>Experience&nbsp;is&nbsp;everything&nbsp;&#10038;&nbsp;Experience&nbsp;is&nbsp;everything&nbsp;&#10038;&nbsp;</span>
-              <span>Experience&nbsp;is&nbsp;everything&nbsp;&#10038;&nbsp;Experience&nbsp;is&nbsp;everything&nbsp;&#10038;&nbsp;</span>
-            </div>
-          </div>
-        )}
+        <KineticGrid className="gate__grid" reduce={reduce} {...gridTheme} />
       </motion.div>
 
       <motion.img

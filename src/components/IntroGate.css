@@ -1,27 +1,18 @@
-/* ── Paper + distorting grid — clip-path hole set via JS spring ── */
+/* ── Dark kinetic grid — clip-path hole set via JS spring ── */
 .gate {
   position: fixed;
   inset: 0;
   z-index: var(--z-gate);
-  background: oklch(0.965 0 0);
+  background: var(--void);
 }
 
-/* ── WebGL distorting-grid canvas ── */
-.gate__gl {
+/* ── Kinetic-grid canvas ── */
+.gate__grid {
   position: absolute;
   inset: 0;
-}
-.gate__gl canvas {
   display: block;
-  width: 100%;
-  height: 100%;
-}
-.gate__gl--static {
-  background-color: oklch(0.965 0 0);
-  background-image:
-    linear-gradient(oklch(0.04 0 0 / 0.16) 1px, transparent 1px),
-    linear-gradient(90deg, oklch(0.04 0 0 / 0.16) 1px, transparent 1px);
-  background-size: 46px 46px;
+  z-index: 0;
+  pointer-events: none;
 }
 
 /* ── Orb button — sibling of gate, floats above at z-index 901 ── */
@@ -40,16 +31,23 @@
   cursor: pointer;
   display: grid;
   place-items: center;
-  box-shadow: 0 20px 60px -20px oklch(0 0 0 / 0.6);
+  /* Read on the dark grid: faint light ring for definition + a soft vermilion
+     halo so the orb feels alive against the reactive background. */
+  box-shadow:
+    0 0 0 1px oklch(1 0 0 / 0.12),
+    0 24px 70px -24px oklch(0 0 0 / 0.85),
+    0 0 70px -14px oklch(0.63 0.205 32 / 0.35);
 
   transition:
     background-color 0.55s 0.12s var(--e-quart),
     box-shadow 0.55s 0.12s var(--e-quart);
 }
 .gate__btn[data-open="true"] {
-  background-color: transparent;
-  box-shadow: none;
   animation: orb-weight 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  box-shadow:
+    0 0 0 1px oklch(1 0 0 / 0.18),
+    0 24px 70px -24px oklch(0 0 0 / 0.85),
+    0 0 90px -8px oklch(0.63 0.205 32 / 0.5);
 }
 
 @keyframes orb-weight {
@@ -107,43 +105,6 @@
   transition-delay: 0s;
 }
 
-/* ── Kinetic background type — drifts behind the orb, clipped by the hole ── */
-.gate__bg-text {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  pointer-events: none;
-  user-select: none;
-}
-.gate__marquee {
-  display: flex;
-  flex: none;
-  white-space: nowrap;
-  font-family: "League Gothic", var(--font-sans);
-  font-size: clamp(7rem, 21vw, 24rem);
-  font-weight: 400;
-  text-transform: uppercase;
-  line-height: 1;
-  letter-spacing: 0.005em;
-  color: var(--ink);
-  opacity: 0.06;
-  will-change: transform;
-  animation:
-    gate-drift 42s linear infinite,
-    gate-fade 1.4s var(--e-quart) both;
-}
-
-@keyframes gate-drift {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
-}
-@keyframes gate-fade {
-  from { opacity: 0; }
-  to   { opacity: 0.06; }
-}
-
 /* ── Logo at the bottom of the gate ── */
 .gate__logo {
   position: fixed;
@@ -155,8 +116,8 @@
   width: auto;
   pointer-events: none;
   user-select: none;
-  /* white SVG → #333 */
-  filter: invert(1) brightness(0.2);
+  /* white SVG → soft light grey, legible on the dark grid */
+  filter: brightness(0.72);
   transition: opacity 0.25s var(--e-quart);
 }
 .gate__logo[data-clicking="true"] {
@@ -167,8 +128,5 @@
   .gate__btn,
   .gate__label {
     transition: none;
-  }
-  .gate__marquee {
-    animation: gate-fade 1.4s var(--e-quart) both;
   }
 }

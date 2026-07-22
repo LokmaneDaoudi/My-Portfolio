@@ -67,14 +67,14 @@ export default function SpiralGallery() {
             >
               <span className="card__inner">
                 <img
-                  src={p.thumb}
+                  src={p.card || p.thumb}
                   alt={p.alt}
                   loading={i < 4 ? "eager" : "lazy"}
                   draggable="false"
                 />
               </span>
               <span className="card__label" aria-hidden="true">
-                <img className="card__label-thumb" src={p.thumb} alt="" />
+                <img className="card__label-thumb" src={p.card || p.thumb} alt="" />
                 <span className="card__label-title">{p.title}</span>
               </span>
             </Link>

@@ -9,7 +9,10 @@ const EASE = [0.16, 1, 0.3, 1];
 
 export default function ListGallery() {
   const [active, setActive] = useState(null);
-  const previews = useMemo(() => projects.map((_, i) => cardDataUrl(i)), []);
+  const previews = useMemo(
+    () => projects.map((p, i) => p.card || cardDataUrl(i)),
+    []
+  );
 
   // The preview image trails the cursor on a spring for a smooth, weighted feel.
   const mx = useMotionValue(0);
@@ -79,6 +82,11 @@ export default function ListGallery() {
               src={previews[i]}
               alt=""
               className={active === i ? "is-on" : ""}
+              onError={(e) => {
+                const fallback = cardDataUrl(i);
+                if (e.currentTarget.src !== fallback)
+                  e.currentTarget.src = fallback;
+              }}
             />
           ))}
         </div>

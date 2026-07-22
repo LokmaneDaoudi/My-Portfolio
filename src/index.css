@@ -56,6 +56,7 @@
 
   /* ---- Depth ---- */
   --z-cursor: 9999;
+  --z-grain: 9998;
   --z-gate: 900;
   --z-menu: 800;
   --z-header: 700;

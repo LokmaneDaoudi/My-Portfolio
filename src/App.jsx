@@ -9,6 +9,7 @@ import { AnimatePresence, MotionConfig } from "framer-motion";
 
 import { EntryProvider, useEntry } from "./context/EntryContext";
 import Cursor from "./components/Cursor";
+import Grain from "./components/Grain";
 import Header from "./components/Header";
 import MuteButton from "./components/MuteButton";
 import IntroGate from "./components/IntroGate";
@@ -16,6 +17,7 @@ import IntroGate from "./components/IntroGate";
 import Works from "./pages/Works";
 import ProjectDetail from "./pages/ProjectDetail";
 import About from "./pages/About";
+import Resume from "./pages/Resume";
 import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
 
@@ -35,6 +37,7 @@ function AnimatedRoutes() {
         <Route path="/" element={<Works />} />
         <Route path="/work/:slug" element={<ProjectDetail />} />
         <Route path="/about" element={<About />} />
+        <Route path="/resume" element={<Resume />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
@@ -54,6 +57,7 @@ function Shell() {
       </main>
       <MuteButton />
       <AnimatePresence>{!entered && <IntroGate key="gate" />}</AnimatePresence>
+      <Grain />
     </>
   );
 }

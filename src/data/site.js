@@ -10,6 +10,7 @@ export const site = {
 export const nav = [
   { label: "works", to: "/" },
   { label: "about", to: "/about" },
+  { label: "resume", to: "/resume" },
   { label: "contact", to: "/contact" },
 ];
 
